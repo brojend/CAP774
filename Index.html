@@ -1,0 +1,182 @@
+<!-- Create a grocery shop lightweight browser-based checkout tools and simulate an online payment experience.
+reequirements:
+the interface should allow the user to pick grocery item from a predefined list, enter a quantity and ad it to a dynamic cart table.
+	each entry should include item name, quantity, price, sub-total, and an option to remove that row.
+	the total bill must automatically update whenever items are added or removed.
+2.include a "proceed to payment" button that triggers a simulated payment process.
+    the payment process must be implemented using a promise and handled async/await.
+    upon successful payment, display a confirmation message with the total amount paid.
+        the simulaion must include A delay with  message(eg,"connecting, processing, result")
+        a randomly generated success or failure outcome.
+        On sucess, display a generated order id.
+3.DOM Access must use methods such as querySelector, getElementById
+4. Upload this page on githhub repository and share the link.
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CA 2-CAP 774</title>
+</head>
+<body>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #03032a;
+            color: white;
+        }
+        #payment-status {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .h1 {
+            color: #333;
+            text-align: center;
+
+        }
+        .proceed-to-payment-btn {
+            color: white;
+            background-color: #024e22;
+        }
+        
+    </style>
+    <h1>Grocery Shop Checkout</h1>
+    <div>
+        <label for="item-select"></label>
+        <select id="item-select">
+            <option value="Apple" data-price="120">Apple - ₹120.00</option>
+            <option value="Banana" data-price="65.50">Banana - ₹65.50</option>
+            <option value="Carrot" data-price="65.30">Carrot - ₹65.30</option>
+            <option value="Dairy Milk" data-price="40">Milk - ₹40.00</option>
+        </select>
+        <label for="quantity-input"></label>
+        <input type="number" id="quantity-input" min="1" value="1">
+        <button id="add-to-cart-btn">Add</button>
+    </div>
+
+    <h2>Cart</h2>
+    <table id="cart-table" border="1">
+        <thead>
+            <tr>
+                <th>Item </th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+    </table>
+
+    <h3>Total: ₹<span id="total-amount">0.00</span></h3>
+
+    <button id="proceed-to-payment-btn">Proceed to Payment</button>
+
+    <div id="payment-status"></div>
+
+    <script>
+        const itemSelect = document.getElementById('item-select');
+        const quantityInput = document.getElementById('quantity-input');
+        const addToCartBtn = document.getElementById('add-to-cart-btn');
+        const cartTableBody = document.querySelector('#cart-table tbody');
+        const totalAmountSpan = document.getElementById('total-amount');
+        const proceedToPaymentBtn = document.getElementById('proceed-to-payment-btn');
+        const paymentStatusDiv = document.getElementById('payment-status');
+
+        let cart = [];
+
+        function updateCartTable() {
+            cartTableBody.innerHTML = '';
+            let total = 0;
+
+            cart.forEach((item, index) => {
+                const row = document.createElement('tr');
+                const subTotal = item.price * item.quantity;
+                total += subTotal;
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.quantity}</td>
+                    <td>₹${item.price.toFixed(2)}</td>
+                    <td>₹${subTotal.toFixed(2)}</td>
+                    <td><button data-index="${index}" class="remove-btn">Delete</button></td>
+                `;  
+                cartTableBody.appendChild(row);
+            });
+            totalAmountSpan.textContent = total.toFixed(2);
+            attachRemoveEventListeners();
+        }
+        function attachRemoveEventListeners() {
+            const removeButtons = document.querySelectorAll('.remove-btn');
+            removeButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const index = e.target.getAttribute('data-index');
+                    cart.splice(index, 1);
+                    updateCartTable();
+                });
+            });
+        }
+        addToCartBtn.addEventListener('click', () => {
+            const selectedItem = itemSelect.options[itemSelect.selectedIndex];
+            const itemName = selectedItem.value;
+            const itemPrice = parseFloat(selectedItem.getAttribute('data-price'));
+            const quantity = parseInt(quantityInput.value);
+
+            if (quantity > 0) {
+                cart.push({
+                    name: itemName,
+                    quantity: quantity,
+                    unit_price: itemPrice,
+                    price: itemPrice
+                });
+                updateCartTable();
+            }
+        });
+        async function simulatePayment(totalAmount) {
+            paymentStatusDiv.textContent = 'Connecting to payment gateway...';
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            paymentStatusDiv.textContent = 'Processing payment...';
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            const isSuccess = Math.random() > 0.5;
+            if (isSuccess) {
+                const orderId = Math.floor(Math.random() * 1000000);
+                return { success: true, orderId: orderId };
+            } else {
+                return { success: false };
+            }
+        }
+        proceedToPaymentBtn.addEventListener('click', async () => {
+            const totalAmount = parseFloat(totalAmountSpan.textContent);
+            if (totalAmount === 0) {
+                paymentStatusDiv.textContent = 'Your cart is empty!';
+                return;
+            }
+
+            const paymentResult = await simulatePayment(totalAmount);
+            if (paymentResult.success) {
+                paymentStatusDiv.textContent = `Payment successful! Total amount paid: ₹${totalAmount.toFixed(2)}. Order ID: ${paymentResult.orderId}`;
+                cart = [];
+                updateCartTable();
+            } else {
+                paymentStatusDiv.textContent = 'Payment failed! Please try again.';
+            }
+        });
+    </script>
+
+</body>
+</html>
